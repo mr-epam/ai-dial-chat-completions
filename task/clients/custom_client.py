@@ -8,7 +8,7 @@ from task.models.message import Message
 from task.models.role import Role
 
 
-class DialClient:
+class DialClient(BaseClient):
     _endpoint: str
     _api_key: str
 
@@ -51,7 +51,7 @@ class DialClient:
         content = response_json["choices"][0]["message"]["content"]
         print(content)
         
-        return Message(role=Role.ASSISTANT, content=content)
+        return Message(role=Role.AI, content=content)
 
     async def stream_completion(self, messages: list[Message]) -> Message:
         #TODO:
@@ -111,5 +111,5 @@ class DialClient:
                             continue
         
         print()
-        return Message(role=Role.ASSISTANT, content="".join(contents))
+        return Message(role=Role.AI, content="".join(contents))
 

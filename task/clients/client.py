@@ -36,7 +36,7 @@ class DialClient(BaseClient):
             api_version="2024-02-15-preview",
         )
 
-        return Message(role=Role.ASSISTANT, content=completion.choices[0].message['content'])
+        return Message(role=Role.AI, content=completion.choices[0].message['content'])
         ## raise NotImplementedError
 
     async def stream_completion(self, messages: list[Message]) -> Message:
@@ -58,9 +58,9 @@ class DialClient(BaseClient):
 
         contents = []
         async for chunk in completion:
-            content_part = chunk.choices[0].delta.get("content", "")
+            content_part = getattr(chunk.choices[0].delta, "content", "") or ""
             print(content_part, end='', flush=True)
             contents.append(content_part)
 
         print()
-        return Message(role=Role.ASSISTANT, content="".join(contents))
+        return Message(role=Role.AI, content="".join(contents))

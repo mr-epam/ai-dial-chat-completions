@@ -28,7 +28,7 @@ async def start(stream: bool) -> None:
     # 10. In CustomDialClient add print of whole request and response to see what you send and what you get in response
     
     # 1. Create DialClient with a deployment name (e.g., "gpt-35-turbo" or "gpt-4o")
-    client = DialClient("gpt-4o")
+    client = CustomDialClient("gpt-4o")
     
     # 2. Create Conversation object
     conversation = Conversation()
