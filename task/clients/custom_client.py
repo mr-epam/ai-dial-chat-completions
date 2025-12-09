@@ -3,7 +3,7 @@ import aiohttp
 import requests
 
 from task.clients.base import BaseClient
-from task.constants import DIAL_ENDPOINT
+from task.constants import DIAL_ENDPOINT, API_KEY
 from task.models.message import Message
 from task.models.role import Role
 
@@ -28,7 +28,30 @@ class DialClient:
         #   - json: request_data from step 2
         # 4. Get content from response, print it and return message with assistant role and content
         # 5. If status code != 200 then raise Exception with format: f"HTTP {response.status_code}: {response.text}"
-        raise NotImplementedError
+        
+        headers = {
+            "api-key": self._api_key,
+            "Content-Type": "application/json"
+        }
+        
+        request_data = {
+            "messages": [msg.to_dict() for msg in messages]
+        }
+        
+        response = requests.post(
+            self._endpoint,
+            headers=headers,
+            json=request_data
+        )
+        
+        if response.status_code != 200:
+            raise Exception(f"HTTP {response.status_code}: {response.text}")
+        
+        response_json = response.json()
+        content = response_json["choices"][0]["message"]["content"]
+        print(content)
+        
+        return Message(role=Role.ASSISTANT, content=content)
 
     async def stream_completion(self, messages: list[Message]) -> Message:
         #TODO:
@@ -46,5 +69,47 @@ class DialClient:
         #    - Use 'async with' context manager for response
         # 6. Get content from chunks (don't forget that chunk start with `data: `, final chunk is `data: [DONE]`), print
         #    chunks, collect them and return as assistant message
-        raise NotImplementedError
+        
+        headers = {
+            "api-key": self._api_key,
+            "Content-Type": "application/json"
+        }
+        
+        request_data = {
+            "stream": True,
+            "messages": [msg.to_dict() for msg in messages]
+        }
+        
+        contents = []
+        
+        async with aiohttp.ClientSession() as session:
+            async with session.post(
+                self._endpoint,
+                json=request_data,
+                headers=headers
+            ) as response:
+                async for line in response.content:
+                    line_str = line.decode('utf-8').strip()
+                    
+                    if not line_str:
+                        continue
+                    
+                    if line_str == "data: [DONE]":
+                        break
+                    
+                    if line_str.startswith("data: "):
+                        json_str = line_str[6:]  # Remove "data: " prefix (6 characters)
+                        try:
+                            chunk_data = json.loads(json_str)
+                            if "choices" in chunk_data and len(chunk_data["choices"]) > 0:
+                                delta = chunk_data["choices"][0].get("delta", {})
+                                if "content" in delta:
+                                    content_part = delta["content"]
+                                    print(content_part, end='', flush=True)
+                                    contents.append(content_part)
+                        except json.JSONDecodeError:
+                            continue
+        
+        print()
+        return Message(role=Role.ASSISTANT, content="".join(contents))
 
