@@ -38,6 +38,12 @@ class DialClient(BaseClient):
             "messages": [msg.to_dict() for msg in messages]
         }
         
+        print("\n=== REQUEST ===")
+        print(f"URL: {self._endpoint}")
+        print(f"Headers: {headers}")
+        print(f"Body: {json.dumps(request_data, indent=2)}")
+        print("===============\n")
+        
         response = requests.post(
             self._endpoint,
             headers=headers,
@@ -48,6 +54,11 @@ class DialClient(BaseClient):
             raise Exception(f"HTTP {response.status_code}: {response.text}")
         
         response_json = response.json()
+        print("\n=== RESPONSE ===")
+        print(f"Status Code: {response.status_code}")
+        print(f"Body: {json.dumps(response_json, indent=2)}")
+        print("================\n")
+        
         content = response_json["choices"][0]["message"]["content"]
         print(content)
         
@@ -80,6 +91,12 @@ class DialClient(BaseClient):
             "messages": [msg.to_dict() for msg in messages]
         }
         
+        print("\n=== STREAM REQUEST ===")
+        print(f"URL: {self._endpoint}")
+        print(f"Headers: {headers}")
+        print(f"Body: {json.dumps(request_data, indent=2)}")
+        print("======================\n")
+        
         contents = []
         
         async with aiohttp.ClientSession() as session:
@@ -111,5 +128,9 @@ class DialClient(BaseClient):
                             continue
         
         print()
-        return Message(role=Role.AI, content="".join(contents))
+        full_content = "".join(contents)
+        print("\n=== STREAM RESPONSE ===")
+        print(f"Complete content: {full_content}")
+        print("=======================\n")
+        return Message(role=Role.AI, content=full_content)
 
